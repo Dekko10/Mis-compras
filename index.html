@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#10b981" />
+  <meta name="description" content="Mis Compras — Lista de deseos, planificación de ahorro y seguimiento de precios." />
+  <title>Mis Compras — Lista de Deseos y Ahorro</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="assets/icons/icon-192.svg" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/charts.css" />
+</head>
+<body>
+  <!-- Barra Superior -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" id="brandIcon"></div>
+        <div class="brand-text">
+          <h1>Mis Compras</h1>
+          <span class="brand-sub">Lista de deseos, ahorro y precios</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <select id="currencySelect" class="select-compact" aria-label="Moneda" title="Cambiar moneda">
+          <option value="COP">COP $</option>
+          <option value="USD">USD $</option>
+          <option value="EUR">EUR €</option>
+          <option value="MXN">MXN $</option>
+        </select>
+
+        <button type="button" id="btnRefreshAll" class="btn btn-secondary" title="Actualizar precios y disponibilidad">
+          <span class="btn-icon" id="iconRefreshAll"></span>
+          <span class="btn-label">Actualizar</span>
+        </button>
+
+        <button type="button" id="btnThemeToggle" class="btn btn-secondary" title="Cambiar tema claro u oscuro">
+          <span class="btn-icon" id="iconThemeToggle"></span>
+          <span class="btn-label" id="labelThemeToggle">Oscuro</span>
+        </button>
+
+        <div class="dropdown-wrap">
+          <button type="button" id="btnBackupMenu" class="btn btn-secondary btn-icon-only" title="Respaldo JSON" aria-label="Opciones de respaldo">
+            <span class="btn-icon" id="iconBackupMenu"></span>
+          </button>
+          <div id="backupDropdown" class="popover-menu hidden">
+            <div class="popover-mobile-group">
+              <div class="popover-item popover-currency-row">
+                <span>Moneda</span>
+                <select id="mobileCurrencySelect" class="select-compact" aria-label="Moneda móvil">
+                  <option value="COP">COP $</option>
+                  <option value="USD">USD $</option>
+                  <option value="EUR">EUR €</option>
+                  <option value="MXN">MXN $</option>
+                </select>
+              </div>
+              <button type="button" id="btnMobileThemeToggle" class="popover-item">
+                <span id="iconMobileTheme"></span>
+                <span id="labelMobileTheme">Modo Oscuro</span>
+              </button>
+              <div class="popover-divider"></div>
+            </div>
+            <button type="button" id="btnExportJson" class="popover-item">
+              <span id="iconExport"></span> Exportar respaldo (.json)
+            </button>
+            <label class="popover-item" for="inputImportJson">
+              <span id="iconImport"></span> Importar respaldo (.json)
+            </label>
+            <input type="file" id="inputImportJson" accept=".json,application/json" class="sr-only" />
+            <div class="popover-divider"></div>
+            <button type="button" id="btnResetDemo" class="popover-item danger">
+              <span id="iconReset"></span> Restaurar ejemplos
+            </button>
+          </div>
+        </div>
+
+        <button type="button" id="btnOpenAdd" class="btn btn-primary">
+          <span class="btn-icon" id="iconPlusMain"></span>
+          <span>Añadir</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Barra rápida para pegar enlace -->
+    <section class="quick-link-bar" aria-label="Añadir rápido desde enlace">
+      <div class="quick-link-input-wrap">
+        <span class="quick-link-icon" id="iconQuickLink"></span>
+        <input
+          type="url"
+          id="quickUrlInput"
+          placeholder="Pega aquí el enlace de un producto para extraer nombre, foto y tienda..."
+          autocomplete="off"
+        />
+      </div>
+      <button type="button" id="btnQuickExtract" class="btn btn-emerald-soft">
+        <span class="btn-icon" id="iconSpark"></span>
+        <span>Traer datos</span>
+      </button>
+    </section>
+
+    <!-- Panel de 4 KPIs de Ahorro -->
+    <section class="kpi-grid" aria-label="Resumen de ahorro y presupuesto">
+      <!-- KPI 1: Total Lista -->
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <div class="kpi-badge-icon" id="kpiIconTotal"></div>
+          <span class="kpi-title">Total Lista Pendiente</span>
+        </div>
+        <div class="kpi-value mono" id="kpiTotalValue">$0</div>
+        <div class="kpi-foot">
+          <span id="kpiTotalCount">0 artículos pendientes</span>
+          <button type="button" id="btnToggleHighOnly" class="chip-mini">Solo Alta</button>
+        </div>
+      </article>
+
+      <!-- KPI 2: Mi Ahorro Actual -->
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <div class="kpi-badge-icon" id="kpiIconSaved"></div>
+          <span class="kpi-title">Mi Ahorro Actual</span>
+        </div>
+        <div class="kpi-value-row">
+          <div class="kpi-value mono editable-amount" id="kpiSavedValue" title="Haz clic para editar el monto">$0</div>
+          <button type="button" id="btnOpenSavings" class="chip-mini active">+ Abonar</button>
+        </div>
+        <div class="kpi-foot">
+          <span>Haz clic en el valor para ajustar</span>
+        </div>
+      </article>
+
+      <!-- KPI 3: Ahorro Necesario -->
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <div class="kpi-badge-icon" id="kpiIconNeeded"></div>
+          <span class="kpi-title">Ahorro Necesario</span>
+        </div>
+        <div class="kpi-value mono" id="kpiNeededValue">$0</div>
+        <div class="progress-wrap">
+          <div class="progress-bar">
+            <div class="progress-fill" id="kpiProgressFill" style="width: 0%"></div>
+          </div>
+          <span class="progress-pct mono" id="kpiProgressPct">0%</span>
+        </div>
+      </article>
+
+      <!-- KPI 4: Meta Estimada -->
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <div class="kpi-badge-icon" id="kpiIconGoal"></div>
+          <span class="kpi-title">Meta Estimada</span>
+        </div>
+        <div class="kpi-value" id="kpiGoalTime">Sin aporte</div>
+        <div class="kpi-foot">
+          <span id="kpiAffordableCount">0 te alcanzan hoy</span>
+          <button type="button" id="btnOpenGoalPlan" class="chip-mini">Plan</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Barra de Búsqueda y Filtros Desplegables -->
+    <section class="filters-panel" aria-label="Filtros y búsqueda">
+      <div class="search-box">
+        <span class="search-icon" id="iconSearch"></span>
+        <input
+          type="search"
+          id="filterSearch"
+          placeholder="Buscar producto, tienda, @instagram o nota..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="dropdown-filters">
+        <div class="select-field">
+          <label for="filterCategory" class="sr-only">Categoría</label>
+          <select id="filterCategory">
+            <option value="all">Categoría: Todas</option>
+          </select>
+        </div>
+
+        <div class="select-field">
+          <label for="filterPriority" class="sr-only">Prioridad</label>
+          <select id="filterPriority">
+            <option value="all">Prioridad: Todas</option>
+            <option value="alta">Prioridad: Alta</option>
+            <option value="media">Prioridad: Media</option>
+            <option value="baja">Prioridad: Baja</option>
+          </select>
+        </div>
+
+        <div class="select-field">
+          <label for="filterStatus" class="sr-only">Estado</label>
+          <select id="filterStatus">
+            <option value="pending">Estado: Pendientes</option>
+            <option value="affordable">Estado: Me alcanza hoy</option>
+            <option value="target">Estado: Precio objetivo</option>
+            <option value="instagram">Origen: Visto en Instagram</option>
+            <option value="purchased">Estado: Comprados</option>
+            <option value="all">Estado: Todos</option>
+          </select>
+        </div>
+
+        <div class="select-field">
+          <label for="filterSort" class="sr-only">Ordenar por</label>
+          <select id="filterSort">
+            <option value="priority">Orden: Prioridad</option>
+            <option value="price-asc">Orden: Menor precio</option>
+            <option value="price-desc">Orden: Mayor precio</option>
+            <option value="drop">Orden: Mayor descuento</option>
+            <option value="newest">Orden: Más recientes</option>
+          </select>
+        </div>
+
+        <button type="button" id="btnClearFilters" class="btn btn-ghost hidden">
+          Limpiar
+        </button>
+      </div>
+    </section>
+
+    <!-- Contador de resultados -->
+    <div class="results-bar">
+      <span id="resultsSummary">Mostrando 0 productos</span>
+    </div>
+
+    <!-- Cuadrícula de Productos -->
+    <section id="productsGrid" class="products-grid" aria-live="polite"></section>
+
+    <!-- Estado Vacío -->
+    <div id="emptyState" class="empty-state hidden">
+      <div class="empty-icon" id="iconEmptyBag"></div>
+      <h3>No hay artículos que coincidan</h3>
+      <p>Prueba cambiando los filtros desplegables o añade una nueva compra deseada.</p>
+      <button type="button" id="btnEmptyAdd" class="btn btn-primary">
+        <span class="btn-icon" id="iconEmptyPlus"></span>
+        <span>Añadir compra</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- MODAL 1: Añadir / Editar Producto (Con enlace o Visto en Instagram integrado) -->
+  <div id="productModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="productModalTitle">Añadir a Mis Compras</h2>
+        <button type="button" class="btn-close" data-close-modal="productModal" aria-label="Cerrar">
+          <span id="iconCloseProduct"></span>
+        </button>
+      </div>
+
+      <form id="productForm" class="modal-body">
+        <input type="hidden" id="prodId" />
+
+        <!-- Selector de Origen integrado dentro de Añadir -->
+        <div class="source-switcher" role="tablist" aria-label="Tipo de registro">
+          <button type="button" class="source-tab active" data-source="web" id="tabSourceWeb">
+            <span class="tab-icon" id="iconTabWeb"></span>
+            <span>Con enlace / Web</span>
+          </button>
+          <button type="button" class="source-tab" data-source="instagram" id="tabSourceIg">
+            <span class="tab-icon" id="iconTabIg"></span>
+            <span>Visto en Instagram</span>
+          </button>
+        </div>
+
+        <!-- Bloque URL (visible solo en modo Con enlace / Web) -->
+        <div id="webSourceSection" class="form-section">
+          <label class="form-label" for="prodUrl">Enlace del producto</label>
+          <div class="input-with-btn">
+            <input type="url" id="prodUrl" placeholder="https://www.tienda.com/producto..." />
+            <button type="button" id="btnModalExtract" class="btn btn-emerald-soft">
+              <span class="btn-icon" id="iconModalExtract"></span>
+              <span>Extraer</span>
+            </button>
+          </div>
+          <p class="form-hint" id="extractStatus">Pega el link y pulsa Extraer para autocompletar título, foto y tienda.</p>
+        </div>
+
+        <!-- Bloque Instagram y Mensaje Estándar (visible solo en modo Visto en Instagram) -->
+        <div id="igSourceSection" class="form-section ig-box hidden">
+          <div class="ig-box-head">
+            <span class="ig-badge" id="iconIgBadge"></span>
+            <div>
+              <strong>Registro desde Instagram / Sin enlace</strong>
+              <p>Guarda la captura, el precio y genera un mensaje listo para preguntar por DM.</p>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="prodIgAccount">Cuenta o tienda (@usuario)</label>
+              <input type="text" id="prodIgAccount" placeholder="@tienda_oficial" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prodKeyword">Palabra del artículo (editable)</label>
+              <input type="text" id="prodKeyword" placeholder="Ej: Chaqueta, Buzo, Casco..." />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="label-between">
+              <label class="form-label" for="prodIgMessage">Mensaje estándar para DM</label>
+              <button type="button" id="btnCopyIgMsg" class="chip-mini active">Copiar mensaje</button>
+            </div>
+            <textarea id="prodIgMessage" rows="2" class="textarea-compact"></textarea>
+          </div>
+        </div>
+
+        <!-- Datos Principales -->
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="prodTitle">Nombre del producto *</label>
+            <input type="text" id="prodTitle" required placeholder="Ej: Monitor 27'' 144Hz o Chaqueta impermeable" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prodStore">Tienda / Marca</label>
+            <input type="text" id="prodStore" placeholder="Ej: Amazon, Mercado Libre, @tienda..." />
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label class="form-label" for="prodPrice">Precio actual *</label>
+            <input type="number" id="prodPrice" required min="0" step="any" placeholder="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prodTargetPrice">Precio objetivo (opcional)</label>
+            <input type="number" id="prodTargetPrice" min="0" step="any" placeholder="Alerta si baja a..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prodCategory">Categoría</label>
+            <select id="prodCategory"></select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="prodPriority">Prioridad</label>
+            <select id="prodPriority">
+              <option value="alta">Alta (Urgente / Principal)</option>
+              <option value="media" selected>Media (Planificada)</option>
+              <option value="baja">Baja (Puede esperar)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prodAvailability">Disponibilidad</label>
+            <select id="prodAvailability">
+              <option value="available">Disponible</option>
+              <option value="limited">Pocas unidades</option>
+              <option value="out">Agotado temporalmente</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Imagen: URL o Subir/Pegar Captura -->
+        <div class="form-group">
+          <label class="form-label" for="prodImage">Imagen (URL o sube/pega captura con Ctrl+V)</label>
+          <div class="image-upload-row">
+            <input type="text" id="prodImage" placeholder="https://... o sube una foto desde tu galería" />
+            <label for="prodImageFile" class="btn btn-secondary">
+              <span class="btn-icon" id="iconUploadImg"></span>
+              <span>Subir foto</span>
+            </label>
+            <input type="file" id="prodImageFile" accept="image/*" class="sr-only" />
+          </div>
+          <div id="prodImagePreviewWrap" class="image-preview-wrap hidden">
+            <img id="prodImagePreview" src="" alt="Vista previa del producto" />
+            <button type="button" id="btnRemovePreview" class="btn-remove-img" title="Quitar imagen">Quitar</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="prodNotes">Descripción / Notas (talla, color, especificaciones)</label>
+          <textarea id="prodNotes" rows="2" placeholder="Ej: Talla M, color verde bosque, envío gratis..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="productModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Abonar Ahorro y Plan de Meta -->
+  <div id="savingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="savingsModalTitle">
+    <div class="modal-sheet modal-sm">
+      <div class="modal-header">
+        <h2 id="savingsModalTitle">Mi Ahorro y Meta</h2>
+        <button type="button" class="btn-close" data-close-modal="savingsModal" aria-label="Cerrar">
+          <span id="iconCloseSavings"></span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="inputAddSaving">Sumar o restar a mi ahorro actual</label>
+          <div class="input-with-btn">
+            <input type="number" id="inputAddSaving" step="any" placeholder="Ej: 50000" />
+            <button type="button" id="btnApplySavingAdd" class="btn btn-primary">Abonar</button>
+          </div>
+          <div class="quick-amounts" id="quickAmountsRow"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputExactSaving">O establecer saldo total exacto</label>
+          <div class="input-with-btn">
+            <input type="number" id="inputExactSaving" min="0" step="any" />
+            <button type="button" id="btnApplySavingExact" class="btn btn-secondary">Fijar</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="inputContribution">Aporte periódico</label>
+            <input type="number" id="inputContribution" min="0" step="any" placeholder="Ej: 200000" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="selectFrequency">Frecuencia</label>
+            <select id="selectFrequency">
+              <option value="weekly">Semanal</option>
+              <option value="biweekly">Quincenal</option>
+              <option value="monthly" selected>Mensual</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnSaveGoalPlan" class="btn btn-primary full-width">Guardar plan de ahorro</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Historial de Precios y Gráfico SVG -->
+  <div id="historyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="historyModalTitle">Seguimiento de Precio</h2>
+        <button type="button" class="btn-close" data-close-modal="historyModal" aria-label="Cerrar">
+          <span id="iconCloseHistory"></span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="history-prod-head">
+          <strong id="histProdName">Producto</strong>
+          <span id="histProdStore" class="muted">Tienda</span>
+        </div>
+
+        <div class="history-stats">
+          <div class="stat-pill">
+            <span>Inicial</span>
+            <strong class="mono" id="histInitial">$0</strong>
+          </div>
+          <div class="stat-pill">
+            <span>Mínimo</span>
+            <strong class="mono text-emerald" id="histMin">$0</strong>
+          </div>
+          <div class="stat-pill">
+            <span>Máximo</span>
+            <strong class="mono" id="histMax">$0</strong>
+          </div>
+          <div class="stat-pill">
+            <span>Actual</span>
+            <strong class="mono" id="histCurrent">$0</strong>
+          </div>
+        </div>
+
+        <div id="priceChartContainer" class="chart-box"></div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputNewPricePoint">Registrar nuevo precio observado hoy</label>
+          <div class="input-with-btn">
+            <input type="number" id="inputNewPricePoint" min="0" step="any" placeholder="Nuevo precio..." />
+            <button type="button" id="btnAddPricePoint" class="btn btn-primary">Registrar</button>
+          </div>
+        </div>
+
+        <div id="historyLogList" class="history-log"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificaciones Toast -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts en orden modular (compatible con file:// y servidores web) -->
+  <script src="js/config.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/scraper.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
