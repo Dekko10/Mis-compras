@@ -17,6 +17,36 @@
   <link rel="stylesheet" href="css/layout.css?v=3" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/charts.css" />
+  <script>
+    (function () {
+      var BUILD_VER = "mis-compras-v4";
+      try {
+        if (localStorage.getItem("mc_build_ver") !== BUILD_VER) {
+          localStorage.setItem("mc_build_ver", BUILD_VER);
+          var tasks = [];
+          if ("serviceWorker" in navigator) {
+            tasks.push(
+              navigator.serviceWorker.getRegistrations().then(function (regs) {
+                return Promise.all(regs.map(function (r) { return r.unregister(); }));
+              })
+            );
+          }
+          if ("caches" in window) {
+            tasks.push(
+              caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+              })
+            );
+          }
+          if (tasks.length) {
+            Promise.all(tasks).then(function () {
+              window.location.reload();
+            });
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <!-- Barra Superior -->
@@ -501,5 +531,16 @@
   <script src="js/scraper.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
+      });
+    }
+  </script>
 </body>
 </html>
