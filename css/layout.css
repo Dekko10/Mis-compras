@@ -429,6 +429,13 @@
   .filters-panel {
     flex-direction: column;
     align-items: stretch;
+    gap: 10px;
+  }
+
+  .search-box {
+    flex: none;
+    width: 100%;
+    min-width: 0;
   }
 
   .dropdown-filters {
@@ -440,6 +447,8 @@
   .select-field select {
     width: 100%;
     min-width: 0;
+    font-size: 0.81rem;
+    padding: 9px 10px;
   }
 
   .products-grid {
