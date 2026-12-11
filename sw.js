@@ -1,11 +1,11 @@
-const CACHE_NAME = "mis-compras-v3";
+const CACHE_NAME = "mis-compras-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/variables.css",
   "./css/base.css",
-  "./css/layout.css",
+  "./css/layout.css?v=3",
   "./css/components.css",
   "./css/charts.css",
   "./js/config.js",
@@ -26,16 +26,24 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((networkRes) => {
+        if (networkRes && networkRes.status === 200 && event.request.url.startsWith(self.location.origin)) {
+          const copy = networkRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return networkRes;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
